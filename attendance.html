@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Noorul Quran — Teacher Portal</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+    :root{
+      --bg:#f0f5f2;--surface:#fff;
+      --text:#0a2415;--muted:#4a7060;--light:#7a9e8e;
+      --accent:#4ade80;--accent-d:#22c55e;--accent-dark:#16a34a;
+      --green:#4ade80;--green-bg:#dcfce7;--green-text:#14532d;
+      --red:#ef4444;--red-bg:#fee2e2;--red-text:#991b1b;
+      --amber:#f59e0b;--amber-bg:#fef3c7;--amber-text:#92400e;
+      --purple:#8b5cf6;--purple-bg:#f5f3ff;
+      --orange:#f97316;--orange-bg:#fff7ed;
+      --cancel:#dc2626;--cancel-bg:#ffe4e4;
+      --border:#cce8d8;
+      --shadow:0 1px 4px rgba(5,46,28,.07);
+    }
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+
+    /* ── LOGIN ── */
+    .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;
+      background:#031a0e;
+      background-image:radial-gradient(ellipse 60% 50% at 20% 30%,rgba(74,222,128,.09) 0%,transparent 70%),
+                       linear-gradient(160deg,#063d22 0%,#031a0e 60%);}
+    .login-card{background:#fff;border-radius:24px;padding:2.75rem 2.25rem;width:100%;max-width:380px;
+      box-shadow:0 32px 80px rgba(0,0,0,.5),0 0 0 1px rgba(74,222,128,.18);}
+    .login-brand{text-align:center;margin-bottom:2rem;}
+    .login-brand-icon{width:74px;height:74px;background:var(--accent);border-radius:22px;display:flex;
+      align-items:center;justify-content:center;font-size:2rem;color:#031a0e;margin:0 auto 1rem;
+      animation:iconPulse 3s ease-in-out infinite;}
+    .login-brand h1{font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--text);}
+    .login-brand p{font-size:.82rem;color:var(--muted);margin-top:.2rem;}
+    .login-label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;display:block;margin-bottom:.4rem;}
+    .login-input{width:100%;padding:.8rem 1rem;border:1.5px solid var(--border);border-radius:12px;
+      font-size:1rem;font-family:'DM Sans',sans-serif;text-align:center;font-weight:600;color:var(--text);
+      background:var(--bg);transition:border .18s,box-shadow .18s;}
+    .login-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(74,222,128,.18);background:#fff;}
+    .login-hint{font-size:.75rem;color:var(--muted);text-align:center;margin-top:.4rem;}
+    .login-hint strong{color:var(--accent-d);}
+    .login-btn{width:100%;margin-top:1.1rem;padding:.85rem;background:var(--accent);color:#052e1c;border:none;
+      border-radius:12px;font-size:.95rem;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;
+      transition:all .2s;display:flex;align-items:center;justify-content:center;gap:.5rem;
+      box-shadow:0 0 20px rgba(74,222,128,.3);}
+    .login-btn:hover{background:var(--accent-d);color:#fff;transform:translateY(-1px);}
+    .login-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+    .login-err{margin-top:.875rem;padding:.6rem .875rem;background:var(--red-bg);color:var(--red-text);
+      border-radius:8px;font-size:.82rem;font-weight:600;text-align:center;display:none;}
+    .login-err.show{display:block;}
+
+    /* ── APP SHELL ── */
+    .app{display:none;}
+    .app.active{display:block;}
+    .app-header{background:linear-gradient(180deg,#063d22 0%,#052e1c 100%);
+      padding:.875rem 1.25rem;display:flex;align-items:center;gap:.75rem;
+      position:sticky;top:0;z-index:50;box-shadow:0 2px 20px rgba(0,0,0,.2);}
+    .app-header-icon{width:34px;height:34px;background:var(--accent);border-radius:9px;display:flex;
+      align-items:center;justify-content:center;color:#052e1c;font-size:.9rem;font-weight:900;flex-shrink:0;}
+    .app-header-name{font-family:'DM Serif Display',serif;color:#fff;font-size:.95rem;}
+    .app-header-right{margin-left:auto;display:flex;align-items:center;gap:.6rem;}
+    .teacher-chip{background:rgba(74,222,128,.18);border:1px solid rgba(74,222,128,.2);border-radius:20px;
+      padding:.28rem .75rem;color:var(--accent);font-size:.75rem;font-weight:700;display:flex;align-items:center;gap:.35rem;}
+    .sync-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);}
+    .sync-dot.syncing{background:var(--amber);animation:pulse .8s infinite;}
+    .sync-dot.error{background:var(--red);}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+    .logout-btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);
+      padding:.28rem .7rem;border-radius:8px;font-size:.75rem;font-family:'DM Sans',sans-serif;cursor:pointer;}
+
+    /* ── MAIN ── */
+    .app-main{padding:1rem;max-width:700px;margin:0 auto;}
+
+    /* ── TOP BAR ── */
+    .top-controls{display:flex;align-items:center;gap:.6rem;margin-bottom:1rem;flex-wrap:wrap;}
+    .month-sel{padding:.45rem .875rem;border:1.5px solid var(--border);border-radius:10px;
+      background:#fff;color:var(--text);font-size:.88rem;font-family:'DM Sans',sans-serif;flex:1;min-width:160px;}
+    .view-toggle{display:flex;border-radius:10px;overflow:hidden;border:1.5px solid var(--border);background:#fff;flex-shrink:0;}
+    .view-btn{padding:.45rem .8rem;border:none;background:transparent;font-size:.8rem;font-weight:600;
+      cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--muted);transition:all .15s;display:flex;align-items:center;gap:.3rem;}
+    .view-btn.active{background:var(--accent);color:#052e1c;}
+
+    /* ── SUMMARY PANEL (replaces stat cards) ── */
+    .summary-panel{background:#fff;border:1px solid var(--border);border-radius:14px;padding:1rem 1.25rem;
+      margin-bottom:1rem;box-shadow:var(--shadow);}
+    .summary-panel h4{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;
+      letter-spacing:.08em;margin-bottom:.75rem;display:flex;align-items:center;gap:.4rem;}
+    .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;}
+    .sum-item{background:var(--bg);border-radius:10px;padding:.6rem .875rem;border:1px solid var(--border);}
+    .sum-label{font-size:.65rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.2rem;}
+    .sum-value{font-size:1.3rem;font-weight:800;}
+    .sum-sub{font-size:.68rem;color:var(--muted);margin-top:.1rem;}
+    .sum-item.deduct{border-color:#fecaca;}
+    .sum-item.deduct .sum-value{color:#dc2626;}
+
+    /* ── LEGEND ── */
+    .legend-bar{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;
+      background:#fff;border:1px solid var(--border);border-radius:12px;
+      padding:.6rem 1rem;margin-bottom:1rem;box-shadow:var(--shadow);}
+    .legend-item{display:flex;align-items:center;gap:.3rem;font-size:.7rem;font-weight:600;color:var(--muted);}
+    .legend-swatch{width:22px;height:22px;border-radius:6px;border:1.5px solid;
+      display:flex;align-items:center;justify-content:center;font-size:.65rem;flex-shrink:0;}
+
+    /* ════════════════════════════════════
+       MOBILE VIEW — student cards with day grid
+       ════════════════════════════════════ */
+    .student-cards{display:flex;flex-direction:column;gap:.875rem;}
+    .stu-card{background:#fff;border:1px solid var(--border);border-radius:14px;
+      overflow:hidden;box-shadow:var(--shadow);}
+    .stu-card-head{display:flex;align-items:center;gap:.75rem;padding:.875rem 1rem;
+      border-bottom:1px solid #edf5f0;}
+    .stu-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;
+      justify-content:center;font-size:.7rem;font-weight:700;color:#fff;flex-shrink:0;}
+    .stu-name{font-weight:700;font-size:.92rem;}
+    .stu-meta{font-size:.7rem;color:var(--muted);margin-top:.1rem;}
+    .stu-stats{margin-left:auto;display:flex;align-items:center;gap:.4rem;}
+    .stu-stat-pill{font-size:.68rem;font-weight:700;padding:.15rem .45rem;border-radius:20px;}
+    .unpaid-lock{display:flex;align-items:center;gap:.35rem;font-size:.7rem;font-weight:700;
+      color:var(--red-text);background:var(--red-bg);padding:.2rem .55rem;border-radius:20px;}
+
+    /* Day grid inside each student card */
+    .day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:.75rem .875rem .875rem;}
+    .day-cell{display:flex;flex-direction:column;align-items:center;gap:2px;}
+    .day-label{font-size:.52rem;font-weight:700;color:var(--muted);text-transform:uppercase;line-height:1;}
+    .day-num-lbl{font-size:.6rem;color:var(--muted);line-height:1;opacity:.8;}
+
+    /* The tap button */
+    .day-btn{
+      width:100%;aspect-ratio:1;max-width:42px;
+      border-radius:8px;border:1.5px solid var(--border);background:var(--bg);
+      cursor:pointer;display:flex;align-items:center;justify-content:center;
+      font-size:.75rem;transition:all .15s;padding:0;
+      color:var(--muted);
+    }
+    .day-btn:active{transform:scale(.9);}
+    .day-btn.future{opacity:.18;cursor:default;pointer-events:none;}
+    .day-btn.present{background:#dcfce7;border-color:#16a34a;color:#14532d;}
+    .day-btn.absent{background:#fee2e2;border-color:#dc2626;color:#991b1b;}
+    .day-btn.cancelled{background:#f1f5f9;border-color:#475569;color:#1e293b;}
+    .day-btn.rescheduled{background:#fff7ed;border-color:#ea580c;color:#7c2d12;}
+    .day-btn.holiday{background:#f5f3ff;border-color:#7c3aed;color:#4c1d95;}
+    .day-btn.holiday-auto{background:#f5f3ff;border-color:#a78bfa;color:#5b21b6;cursor:pointer;}
+    .day-btn.saving{opacity:.5;pointer-events:none;}
+    /* today highlight */
+    .day-cell.today .day-num-lbl{color:var(--accent-dark);font-weight:800;}
+    .day-cell.today .day-btn:not(.present):not(.absent):not(.cancelled):not(.rescheduled):not(.holiday):not(.holiday-auto){
+      border-color:var(--accent);border-width:2px;
+    }
+    .day-cell.is-hol .day-num-lbl{color:var(--purple);}
+
+    /* ════════════════════════════════════
+       DESKTOP/TABLE VIEW (unchanged grid)
+       ════════════════════════════════════ */
+    .att-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+    .att-table{border-collapse:collapse;width:max-content;min-width:100%;}
+    .att-table .col-info{position:sticky;left:0;z-index:10;background:#fff;min-width:180px;border-right:2px solid var(--border);}
+    .att-table thead .col-info{background:var(--bg);}
+    .att-table tbody tr:hover .col-info{background:#f8faff;}
+    .att-table th{padding:.5rem .3rem;text-align:center;font-size:.62rem;font-weight:700;
+      color:var(--muted);background:var(--bg);border-bottom:2px solid var(--border);white-space:nowrap;}
+    .att-table th.col-info{text-align:left;padding:.6rem .875rem;}
+    .att-table td{padding:.3rem .3rem;border-top:1px solid var(--border);text-align:center;vertical-align:middle;}
+    .att-table td.col-info{padding:.55rem .875rem;text-align:left;}
+    .att-table tbody tr:hover td{background:#f8faff;}
+    .day-hdr{display:flex;flex-direction:column;align-items:center;gap:.04rem;}
+    .day-num{font-size:.76rem;font-weight:700;line-height:1;}
+    .day-name{font-size:.52rem;opacity:.7;}
+    /* table att-btn */
+    .att-btn{width:30px;height:30px;border-radius:7px;border:1.5px solid var(--border);background:var(--bg);
+      cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.75rem;
+      transition:all .15s;margin:0 auto;padding:0;}
+    .att-btn:hover:not(:disabled){transform:scale(1.1);}
+    .att-btn.present{background:#dcfce7;border-color:#16a34a;color:#14532d;}
+    .att-btn.absent{background:#fee2e2;border-color:#dc2626;color:#991b1b;}
+    .att-btn.cancelled{background:#f1f5f9;border-color:#475569;color:#1e293b;}
+    .att-btn.rescheduled{background:#fff7ed;border-color:#ea580c;color:#7c2d12;}
+    .att-btn.holiday{background:#f5f3ff;border-color:#7c3aed;color:#4c1d95;}
+    .att-btn.holiday-auto{background:#f5f3ff;border-color:#a78bfa;color:#5b21b6;cursor:pointer;}
+    .att-btn.holiday-auto:hover{transform:scale(1.1);}
+    .att-btn:disabled{opacity:.25;cursor:not-allowed;}
+    .att-btn.saving{opacity:.5;pointer-events:none;}
+
+    .stu-info-tbl{display:flex;align-items:center;gap:.5rem;}
+    .stu-detail .stu-name-tbl{font-weight:700;font-size:.82rem;}
+    .stu-detail .stu-phone{font-size:.66rem;color:var(--muted);}
+    .stu-detail .stu-class{font-size:.63rem;color:var(--accent);font-weight:600;}
+    .unpaid-banner{background:var(--red-bg);border-radius:8px;padding:.35rem .65rem;font-size:.7rem;
+      color:var(--red-text);font-weight:600;display:flex;align-items:center;gap:.3rem;margin-top:.25rem;}
+
+    /* ── MISC ── */
+    .empty{text-align:center;padding:3rem 1rem;color:var(--muted);}
+    .empty i{font-size:2.5rem;opacity:.3;display:block;margin-bottom:.75rem;}
+    .empty p{font-size:.875rem;}
+    .loading{text-align:center;padding:3rem;color:var(--muted);}
+    .spinner{display:inline-block;width:26px;height:26px;border:3px solid var(--border);
+      border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin-bottom:.75rem;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    @keyframes iconPulse{0%,100%{box-shadow:0 0 0 2px rgba(74,222,128,.3),0 8px 28px rgba(74,222,128,.4);}
+      50%{box-shadow:0 0 0 2px rgba(74,222,128,.5),0 8px 40px rgba(74,222,128,.55),0 0 80px rgba(74,222,128,.18);}}
+    .toast{position:fixed;bottom:1.25rem;right:1rem;left:1rem;color:#fff;padding:.75rem 1.1rem;border-radius:12px;
+      font-weight:600;font-size:.83rem;z-index:9999;display:flex;align-items:center;gap:.5rem;
+      transform:translateY(120px) scale(.96);opacity:0;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .25s;}
+    .toast.show{transform:translateY(0) scale(1);opacity:1;}
+    .toast.success{background:linear-gradient(135deg,#22c55e,#16a34a);}
+    .toast.error{background:linear-gradient(135deg,#ef4444,#dc2626);}
+    @media(min-width:640px){.toast{left:auto;width:320px;}}
+    @media(min-width:640px){.day-btn{max-width:36px;}}
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginWrap" class="login-wrap">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-brand-icon"><i class="fas fa-book-quran"></i></div>
+      <h1>Noorul Quran</h1>
+      <p>Sign in with your name</p>
+    </div>
+    <label class="login-label" for="loginCode">Your Name</label>
+    <input class="login-input" type="text" id="loginCode" placeholder="Type your name..." maxlength="60" autocomplete="off" spellcheck="false">
+    <p class="login-hint">Enter your <strong>exact name</strong> as registered by admin</p>
+    <button class="login-btn" id="loginBtn" onclick="doLogin()"><i class="fas fa-sign-in-alt"></i> Sign In</button>
+    <div class="login-err" id="loginErr">Name not recognised. Try again.</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="app">
+  <div class="app-header">
+    <div class="app-header-icon"><i class="fas fa-book-quran"></i></div>
+    <span class="app-header-name">Noorul Quran</span>
+    <div class="app-header-right">
+      <div class="teacher-chip"><i class="fas fa-chalkboard-teacher"></i><span id="headerTeacherName">-</span></div>
+      <div class="sync-dot" id="syncDot" style="margin:0 2px;"></div>
+      <button class="logout-btn" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i></button>
+    </div>
+  </div>
+
+  <div class="app-main">
+
+    <!-- Controls row -->
+    <div class="top-controls">
+      <select class="month-sel" id="monthSel" onchange="onMonthChange()"></select>
+      <div class="view-toggle">
+        <button class="view-btn active" id="btnCard" onclick="setView('card')"><i class="fas fa-th"></i> Cards</button>
+        <button class="view-btn" id="btnTable" onclick="setView('table')"><i class="fas fa-table"></i> Table</button>
+      </div>
+    </div>
+
+    <!-- Summary (replaces stat cards) -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem;">
+      <div class="sum-item" style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:.875rem 1.1rem;box-shadow:var(--shadow);">
+        <div class="sum-label" style="font-size:.65rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.25rem;display:flex;align-items:center;gap:.3rem;"><i class="fas fa-user-graduate" style="color:var(--accent);"></i> Students</div>
+        <div class="sum-value" id="sumStudents" style="font-size:2rem;font-weight:800;color:var(--text);">0</div>
+      </div>
+      <div class="sum-item deduct" style="background:#fff;border:1.5px solid #fecaca;border-radius:12px;padding:.875rem 1.1rem;box-shadow:var(--shadow);">
+        <div class="sum-label" style="font-size:.65rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.25rem;display:flex;align-items:center;gap:.3rem;"><i class="fas fa-ban" style="color:#dc2626;"></i> Cancelled <span style="font-size:.58rem;font-weight:500;opacity:.7;">(net)</span></div>
+        <div class="sum-value" id="sumCancelled" style="font-size:2rem;font-weight:800;color:#dc2626;">0</div>
+        <div style="font-size:.68rem;color:var(--muted);margin-top:.15rem;" id="sumDeductNote">No deduction</div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend-bar">
+      <div class="legend-item"><div class="legend-swatch" style="background:#dcfce7;border-color:#16a34a;color:#14532d;"><i class="fas fa-check"></i></div>Present</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#fee2e2;border-color:#dc2626;color:#991b1b;"><i class="fas fa-times"></i></div>Absent</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#f1f5f9;border-color:#475569;color:#1e293b;"><i class="fas fa-ban"></i></div>Cancelled</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#fff7ed;border-color:#ea580c;color:#7c2d12;"><i class="fas fa-arrows-rotate"></i></div>Rescheduled</div>
+      <div class="legend-item"><div class="legend-swatch" style="background:#f5f3ff;border-color:#7c3aed;color:#4c1d95;"><i class="fas fa-moon"></i></div>Holiday <span style="font-size:.6rem;opacity:.6;">(tap=reschedule)</span></div>
+    </div>
+
+    <!-- Attendance content -->
+    <div id="attContent"><div class="loading"><div class="spinner"></div><br>Loading...</div></div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SB_URL='https://xbovnyaejdwmxrqymmxm.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhib3ZueWFlamR3bXhycXltbXhtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2NTUyNzcsImV4cCI6MjA4OTIzMTI3N30.Up8-SerlPnJaUNICGCB07toyphGPzowL9ynzA_MAuKQ';
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{autoRefreshToken:false,persistSession:false}});
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+let currentTeacher=null,students=[],attendance={},feeStatus={},customHolidays=[],currentMonth='';
+let currentView = window.innerWidth < 640 ? 'card' : 'table'; // default: cards on mobile, table on desktop
+
+const CYCLE={'':'present','present':'absent','absent':'cancelled','cancelled':''};
+const STATUS_CONFIG={
+  present:    {cls:'present',     icon:'<i class="fas fa-check"></i>',          title:'Present'},
+  absent:     {cls:'absent',      icon:'<i class="fas fa-times"></i>',          title:'Absent'},
+  cancelled:  {cls:'cancelled',   icon:'<i class="fas fa-ban"></i>',            title:'Cancelled'},
+  rescheduled:{cls:'rescheduled', icon:'<i class="fas fa-arrows-rotate"></i>',  title:'Rescheduled'},
+  holiday:    {cls:'holiday',     icon:'<i class="fas fa-moon"></i>',           title:'Holiday'},
+  '':         {cls:'',            icon:'',                                       title:'Unmarked'},
+};
+
+function avColor(n){const c=['#6366f1','#0891b2','#d97706','#16a34a','#dc2626','#9333ea'];let h=0;for(let i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%c.length;return c[h];}
+function initials(n){return(n||'').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();}
+function esc(s){const d=document.createElement('div');d.textContent=String(s||'');return d.innerHTML;}
+function fmtDate(d){return d.toISOString().slice(0,10);}
+function dayName(d){return'SMTWTFS'[d.getDay()];}
+function monthDays(ms){
+  const p=ms.split(' ');const m=MN.indexOf(p[0]);const y=parseInt(p[1]);
+  if(m===-1||isNaN(y))return[];
+  return Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>new Date(y,m,i+1));
+}
+function isFriSat(d){return d.getDay()===5||d.getDay()===6;}
+function isHoliday(dateStr){const d=new Date(dateStr+'T00:00:00');return isFriSat(d)||customHolidays.some(h=>h.date===dateStr);}
+
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.innerHTML='<i class="fas fa-'+(type==='success'?'check-circle':'exclamation-circle')+'"></i> '+msg;
+  t.className='toast show '+type;
+  clearTimeout(t._to);t._to=setTimeout(()=>{t.className='toast';},2500);
+}
+function setSyncStatus(s){
+  const dot=document.getElementById('syncDot');
+  if(!dot)return;
+  dot.className='sync-dot'+(s==='syncing'?' syncing':s==='error'?' error':'');
+}
+
+/* ── VIEW TOGGLE ── */
+function setView(v){
+  currentView=v;
+  document.getElementById('btnCard').className='view-btn'+(v==='card'?' active':'');
+  document.getElementById('btnTable').className='view-btn'+(v==='table'?' active':'');
+  renderGrid();
+}
+
+/* ── MONTHS ── */
+function populateMonths(){
+  const now=new Date();const opts=[];
+  for(let i=-3;i<=1;i++){const d=new Date(now.getFullYear(),now.getMonth()+i,1);opts.push(MN[d.getMonth()]+' '+d.getFullYear());}
+  const sel=document.getElementById('monthSel');
+  sel.innerHTML=opts.map(o=>'<option value="'+o+'"'+(o===currentMonth?' selected':'')+'>'+o+'</option>').join('');
+  sel.value=currentMonth;
+}
+function onMonthChange(){currentMonth=document.getElementById('monthSel').value;loadAttendance();}
+
+/* ── LOGIN ── */
+document.getElementById('loginCode').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+async function doLogin(){
+  const code=(document.getElementById('loginCode').value||'').trim();if(!code)return;
+  const btn=document.getElementById('loginBtn'),errEl=document.getElementById('loginErr');
+  btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Checking...';errEl.classList.remove('show');
+  try{
+    const{data,error}=await sb.from('teachers').select('id,name,phone,login_code').ilike('login_code',code).maybeSingle();
+    if(error)throw error;
+    if(!data){
+      const{data:d2,error:e2}=await sb.from('teachers').select('id,name,phone,login_code').ilike('name',code).maybeSingle();
+      if(e2)throw e2;
+      if(!d2){errEl.textContent='Name not recognised. Try again.';errEl.classList.add('show');btn.disabled=false;btn.innerHTML='<i class="fas fa-sign-in-alt"></i> Sign In';return;}
+      btn.disabled=false;btn.innerHTML='<i class="fas fa-sign-in-alt"></i> Sign In';enterApp(d2);return;
+    }
+    btn.disabled=false;btn.innerHTML='<i class="fas fa-sign-in-alt"></i> Sign In';enterApp(data);
+  }catch(e){
+    console.error(e);errEl.textContent='Connection error. Please try again.';errEl.classList.add('show');
+    btn.disabled=false;btn.innerHTML='<i class="fas fa-sign-in-alt"></i> Sign In';
+  }
+}
+function enterApp(teacher){
+  currentTeacher=teacher;
+  document.getElementById('loginWrap').style.display='none';
+  document.getElementById('app').classList.add('active');
+  document.getElementById('headerTeacherName').textContent=teacher.name;
+  const now=new Date();currentMonth=MN[now.getMonth()]+' '+now.getFullYear();
+  populateMonths();
+  Promise.all([loadHolidays(),loadStudents()]);
+  sb.channel('teacher-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'students',filter:'teacher_id=eq.'+teacher.id},()=>loadStudents())
+    .on('postgres_changes',{event:'*',schema:'public',table:'holidays'},()=>loadHolidays().then(()=>renderGrid()))
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'fee_records'},payload=>{
+      const rec=payload.new;if(!rec)return;
+      const sid=rec.student_id;
+      if(students.some(s=>s.id===sid)&&rec.month===currentMonth){
+        feeStatus[sid]=rec.status;renderGrid();
+        if(rec.status==='paid')showToast('Fee paid - attendance unlocked','success');
+      }
+    }).subscribe();
+}
+function doLogout(){
+  currentTeacher=null;students=[];attendance={};feeStatus={};customHolidays=[];currentMonth='';
+  document.getElementById('loginCode').value='';
+  document.getElementById('loginWrap').style.display='flex';
+  document.getElementById('app').classList.remove('active');
+}
+
+/* ── LOAD DATA ── */
+async function loadHolidays(){
+  try{const{data}=await sb.from('holidays').select('date,label').order('date');customHolidays=(data||[]).map(h=>({date:h.date,label:h.label}));}
+  catch(e){console.error(e);}
+}
+async function loadStudents(){
+  document.getElementById('attContent').innerHTML='<div class="loading"><div class="spinner"></div><br>Loading...</div>';
+  try{
+    const{data,error}=await sb.from('students').select('id,name,phone,class_type_id,class_type_name,teacher_id,fee,class_time').eq('teacher_id',currentTeacher.id);
+    if(error)throw error;
+    students=data||[];
+    await loadAttendance();
+  }catch(e){console.error(e);document.getElementById('attContent').innerHTML='<div class="empty"><i class="fas fa-exclamation-triangle"></i><p>Failed to load students</p></div>';}
+}
+async function loadAttendance(){
+  currentMonth=document.getElementById('monthSel')?.value||currentMonth;
+  attendance={};feeStatus={};
+  const days=monthDays(currentMonth);if(!days.length||!students.length){renderGrid();return;}
+  const from=fmtDate(days[0]);const to=fmtDate(days[days.length-1]);
+  const sids=students.map(s=>s.id);
+  setSyncStatus('syncing');
+  try{
+    const[{data:attRows,error},{data:feeRows}]=await Promise.all([
+      sb.from('attendance').select('student_id,date,status').in('student_id',sids).gte('date',from).lte('date',to),
+      sb.from('fee_records').select('student_id,status').in('student_id',sids).eq('month',currentMonth)
+    ]);
+    if(error)throw error;
+    (attRows||[]).forEach(r=>{attendance[r.student_id+'_'+r.date]=r.status;});
+    (feeRows||[]).forEach(r=>{feeStatus[r.student_id]=r.status;});
+    setSyncStatus('ok');
+  }catch(e){console.error(e);setSyncStatus('error');showToast('Connection error','error');}
+  renderGrid();
+}
+
+/* ── RENDER ── */
+function renderGrid(){
+  const days=monthDays(currentMonth);
+  const today=new Date();today.setHours(0,0,0,0);
+  const todayStr=fmtDate(today);
+  const dayOfMonth=today.getDate();
+  document.getElementById('sumStudents').textContent=students.length;
+  if(!students.length){
+    document.getElementById('attContent').innerHTML='<div class="empty"><i class="fas fa-user-graduate"></i><p>No students assigned to you this month.</p></div>';
+    updateSummary(days,todayStr);return;
+  }
+  if(currentView==='card') renderCardView(days,today,todayStr,dayOfMonth);
+  else                      renderTableView(days,today,todayStr,dayOfMonth);
+  updateSummary(days,todayStr);
+}
+
+/* ════════════════════════════════════════════════════════════
+   CARD VIEW — one card per student, days as a 7-col grid
+   ════════════════════════════════════════════════════════════ */
+function renderCardView(days,today,todayStr,dayOfMonth){
+  if(!students.length){document.getElementById('attContent').innerHTML='<div class="empty"><i class="fas fa-user-graduate"></i><p>No students.</p></div>';return;}
+  let html='<div class="student-cards">';
+  students.forEach(s=>{
+    const col=avColor(s.name);
+    const fee=feeStatus[s.id]||'unpaid';
+    const blocked=(fee!=='paid')&&dayOfMonth>10;
+    // Count cancelled for this student this month
+    let cancelled=0,rescheduled=0;
+    days.forEach(d=>{const v=attendance[s.id+'_'+fmtDate(d)]||'';if(v==='cancelled')cancelled++;if(v==='rescheduled')rescheduled++;});
+    const netCancel=Math.max(0,cancelled-rescheduled);
+
+    // Status pills
+    let pills='';
+    const p=days.filter(d=>attendance[s.id+'_'+fmtDate(d)]==='present').length;
+    const a=days.filter(d=>attendance[s.id+'_'+fmtDate(d)]==='absent').length;
+    if(p)pills+=`<span class="stu-stat-pill" style="background:#dcfce7;color:#14532d;">${p}<i class="fas fa-check" style="font-size:.55rem;margin-left:2px;"></i></span>`;
+    if(a)pills+=`<span class="stu-stat-pill" style="background:#fee2e2;color:#991b1b;">${a}<i class="fas fa-times" style="font-size:.55rem;margin-left:2px;"></i></span>`;
+    if(netCancel)pills+=`<span class="stu-stat-pill" style="background:#f1f5f9;color:#1e293b;">${netCancel}<i class="fas fa-ban" style="font-size:.55rem;margin-left:2px;"></i></span>`;
+
+    html+=`<div class="stu-card">
+      <div class="stu-card-head">
+        <div class="stu-avatar" style="background:${col};">${initials(s.name)}</div>
+        <div>
+          <div class="stu-name">${esc(s.name)}</div>
+          <div class="stu-meta">${esc(s.phone||'')}${s.class_type_name?' · '+esc(s.class_type_name):''}</div>
+        </div>
+        <div class="stu-stats">
+          ${blocked?'<span class="unpaid-lock"><i class="fas fa-lock"></i> Unpaid</span>':pills}
+        </div>
+      </div>
+      <div class="day-grid">`;
+
+    days.forEach(d=>{
+      const ds=fmtDate(d);
+      const isFuture=d>today;
+      const hol=isHoliday(ds);
+      const isToday=ds===todayStr;
+      const status=attendance[s.id+'_'+ds]||'';
+      const cfg=STATUS_CONFIG[status]||STATUS_CONFIG[''];
+
+      let cellClass='day-cell';
+      if(isToday)cellClass+=' today';
+      if(hol&&!status)cellClass+=' is-hol';
+
+      let btnHtml='';
+      if(isFuture){
+        btnHtml=`<button class="day-btn future" disabled></button>`;
+      } else if(hol){
+        if(blocked){
+          const cls=status==='rescheduled'?'rescheduled':'holiday-auto';
+          const ico=status==='rescheduled'?'<i class="fas fa-arrows-rotate"></i>':'<i class="fas fa-moon"></i>';
+          btnHtml=`<div class="day-btn ${cls}" style="cursor:not-allowed;opacity:.45;">${ico}</div>`;
+        } else if(status==='rescheduled'){
+          btnHtml=`<button class="day-btn rescheduled" onclick="toggleHolidayReschedule('${s.id}','${ds}')" title="Rescheduled - tap to revert"><i class="fas fa-arrows-rotate"></i></button>`;
+        } else {
+          btnHtml=`<button class="day-btn holiday-auto" onclick="toggleHolidayReschedule('${s.id}','${ds}')" title="Holiday - tap to reschedule"><i class="fas fa-moon"></i></button>`;
+        }
+      } else {
+        if(blocked){
+          btnHtml=`<div class="day-btn ${cfg.cls}" style="cursor:not-allowed;opacity:.45;">${cfg.icon}</div>`;
+        } else {
+          btnHtml=`<button class="day-btn ${cfg.cls}" id="cb_${s.id}_${ds}" onclick="cycleAtt('${s.id}','${ds}','card')" title="${cfg.title} - ${ds}">${cfg.icon}</button>`;
+        }
+      }
+      html+=`<div class="${cellClass}">
+        <span class="day-label">${dayName(d)}</span>
+        <span class="day-num-lbl">${d.getDate()}</span>
+        ${btnHtml}
+      </div>`;
+    });
+    html+=`</div></div>`;// close day-grid + stu-card
+  });
+  html+='</div>';
+  document.getElementById('attContent').innerHTML=html;
+}
+
+/* ════════════════════════════════════════════════════════════
+   TABLE VIEW — horizontal scrolling grid (desktop/landscape)
+   ════════════════════════════════════════════════════════════ */
+function renderTableView(days,today,todayStr,dayOfMonth){
+  let head='<thead><tr><th class="col-info">Student</th>';
+  days.forEach(d=>{
+    const ds=fmtDate(d);const isToday=ds===todayStr;const hol=isHoliday(ds);
+    const bg=isToday?'background:#eff4ff;':hol?'background:var(--purple-bg);':'';
+    head+='<th style="min-width:34px;max-width:34px;'+bg+'"><div class="day-hdr"><span class="day-num" style="'+(isToday?'color:var(--accent);':'')+'">'
+      +d.getDate()+'</span><span class="day-name">'+dayName(d)+'</span></div></th>';
+  });
+  head+='</tr></thead>';
+  let body='<tbody>';
+  students.forEach(s=>{
+    const col=avColor(s.name);
+    const fee=feeStatus[s.id]||'unpaid';
+    const blocked=(fee!=='paid')&&dayOfMonth>10;
+    body+='<tr>';
+    body+='<td class="col-info"><div class="stu-info-tbl">'
+      +'<div class="stu-avatar" style="background:'+col+';width:28px;height:28px;font-size:.6rem;">'+initials(s.name)+'</div>'
+      +'<div class="stu-detail"><div class="stu-name-tbl">'+esc(s.name)+'</div>'
+      +(s.phone?'<div class="stu-phone">'+esc(s.phone)+'</div>':'')
+      +(s.class_type_name?'<div class="stu-class">'+esc(s.class_type_name)+'</div>':'')
+      +'</div></div>'
+      +(blocked?'<div class="unpaid-banner"><i class="fas fa-lock"></i> Unpaid</div>':'')
+      +'</td>';
+    days.forEach(d=>{
+      const ds=fmtDate(d);const isFuture=d>today;
+      const key=s.id+'_'+ds;const status=attendance[key]||'';const hol=isHoliday(ds);
+      if(isFuture){body+='<td><div class="att-btn" style="opacity:.15;cursor:default;"></div></td>';return;}
+      if(hol){
+        if(blocked){
+          const cls=status==='rescheduled'?'rescheduled':'holiday-auto';
+          const ico=status==='rescheduled'?'<i class="fas fa-arrows-rotate"></i>':'<i class="fas fa-moon"></i>';
+          body+='<td><div class="att-btn '+cls+'" style="cursor:not-allowed;opacity:.45;">'+ico+'</div></td>';
+        }else if(status==='rescheduled'){
+          body+='<td><button class="att-btn rescheduled" id="ab_'+s.id+'_'+ds+'" onclick="toggleHolidayReschedule(\''+s.id+'\',\''+ds+'\')" title="Rescheduled - tap to revert"><i class="fas fa-arrows-rotate"></i></button></td>';
+        }else{
+          body+='<td><button class="att-btn holiday-auto" id="ab_'+s.id+'_'+ds+'" onclick="toggleHolidayReschedule(\''+s.id+'\',\''+ds+'\')" title="Holiday - tap to reschedule"><i class="fas fa-moon"></i></button></td>';
+        }
+        return;
+      }
+      const cfg=STATUS_CONFIG[status]||STATUS_CONFIG[''];
+      if(blocked){
+        body+='<td><div class="att-btn '+cfg.cls+'" style="cursor:not-allowed;opacity:.45;">'+cfg.icon+'</div></td>';
+      }else{
+        body+='<td><button class="att-btn '+cfg.cls+'" id="ab_'+s.id+'_'+ds+'" onclick="cycleAtt(\''+s.id+'\',\''+ds+'\',\'table\')" title="'+cfg.title+' - '+ds+'">'+cfg.icon+'</button></td>';
+      }
+    });
+    body+='</tr>';
+  });
+  body+='</tbody>';
+  document.getElementById('attContent').innerHTML='<div class="att-scroll"><table class="att-table">'+head+body+'</table></div>';
+  setTimeout(()=>{const el=document.querySelector('[title*="'+todayStr+'"]');if(el)el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});},150);
+}
+
+/* ── SUMMARY (cancelled + deduction) ── */
+function updateSummary(days,todayStr){
+  const today=new Date();today.setHours(0,0,0,0);
+  let pToday=0,aToday=0,total=0,pTotal=0,totalCancelled=0,totalRescheduled=0;
+  const past=days.filter(d=>fmtDate(d)<=todayStr&&!isHoliday(fmtDate(d)));
+  students.forEach(s=>{
+    const st=attendance[s.id+'_'+todayStr]||'';
+    if(st==='present')pToday++;else if(st==='absent')aToday++;
+    past.forEach(d=>{const v=attendance[s.id+'_'+fmtDate(d)]||'';if(v==='present'||v==='absent'){total++;if(v==='present')pTotal++;}});
+    days.forEach(d=>{
+      const v=attendance[s.id+'_'+fmtDate(d)]||'';
+      if(v==='cancelled')totalCancelled++;
+      if(v==='rescheduled')totalRescheduled++;
+    });
+  });
+  const netCancelled=Math.max(0,totalCancelled-totalRescheduled);
+  // Estimate deduction: for each teacher, avg commission rate
+  // Simple estimate: cancelled days / 30 * estimated gross salary
+  // We don't have salary data here, so just show cancelled count
+  document.getElementById('sumCancelled').textContent=netCancelled;
+  const noteEl=document.getElementById('sumDeductNote');
+  if(noteEl){
+    if(netCancelled>0){
+      noteEl.textContent=Math.round(netCancelled/30*100)+'% deducted from salary';
+      noteEl.style.color='#dc2626';
+    }else{
+      noteEl.textContent='No deduction';
+      noteEl.style.color='#16a34a';
+    }
+  }
+}
+
+/* ── HOLIDAY TOGGLE ── */
+async function toggleHolidayReschedule(sid,date){
+  if((feeStatus[sid]||'unpaid')!=='paid'&&new Date().getDate()>10){
+    showToast('Fee unpaid - marking blocked','error');return;
+  }
+  const key=sid+'_'+date;
+  const cur=attendance[key]||'';
+  const next=cur==='rescheduled'?'':'rescheduled';
+
+  // Optimistically update local state and re-render immediately
+  attendance[key]=next;
+  renderGrid();  // full re-render so buttons update with correct onclick
+  updateSummary(monthDays(currentMonth),fmtDate(new Date()));
+
+  setSyncStatus('syncing');
+  try{
+    if(!next){
+      const{error}=await sb.from('attendance').delete().eq('student_id',sid).eq('date',date);
+      if(error)throw error;
+      showToast('Reverted to Holiday');
+    }else{
+      const{error}=await sb.from('attendance').upsert(
+        {student_id:sid,teacher_id:currentTeacher.id,date,status:'rescheduled',updated_at:new Date().toISOString()},
+        {onConflict:'student_id,date',ignoreDuplicates:false}
+      );
+      if(error)throw error;
+      showToast('Marked as Rescheduled');
+    }
+    setSyncStatus('ok');
+  }catch(e){
+    console.error(e);
+    // Revert on failure
+    attendance[key]=cur;
+    renderGrid();
+    updateSummary(monthDays(currentMonth),fmtDate(new Date()));
+    setSyncStatus('error');
+    showToast('Save failed: '+(e.message||'error'),'error');
+  }
+}
+
+/* ── NORMAL CYCLE ── */
+async function cycleAtt(sid,date,view){
+  const today=new Date();
+  if((feeStatus[sid]||'unpaid')!=='paid'&&today.getDate()>10){showToast('Fee unpaid - marking blocked','error');return;}
+  const key=sid+'_'+date;const cur=attendance[key]||'';const next=CYCLE[cur]||'';
+  attendance[key]=next;
+  const prefix=view==='card'?'cb_':'ab_';
+  const btn=document.getElementById(prefix+sid+'_'+date);
+  if(btn){
+    const cfg=STATUS_CONFIG[next]||STATUS_CONFIG[''];
+    btn.className=(view==='card'?'day-btn':'att-btn')+(cfg.cls?' '+cfg.cls:'');
+    btn.innerHTML=cfg.icon;
+    btn.title=cfg.title+' - '+date;
+    btn.classList.add('saving');
+  }
+  updateSummary(monthDays(currentMonth),fmtDate(new Date()));
+  setSyncStatus('syncing');
+  try{
+    // Always DELETE when marking as blank — never upsert an empty status
+    if(!next){
+      const{error}=await sb.from('attendance').delete().eq('student_id',sid).eq('date',date);
+      if(error)throw error;
+    }else{
+      // Validate status before sending to DB
+      const validStatuses=['present','absent','cancelled','rescheduled','holiday'];
+      if(!validStatuses.includes(next))throw new Error('Invalid status: '+next);
+      const{error}=await sb.from('attendance').upsert(
+        {student_id:sid,teacher_id:currentTeacher.id,date,status:next,updated_at:new Date().toISOString()},
+        {onConflict:'student_id,date',ignoreDuplicates:false}
+      );
+      if(error)throw error;
+    }
+    setSyncStatus('ok');
+  }catch(e){
+    console.error(e);attendance[key]=cur;setSyncStatus('error');
+    showToast('Save failed: '+(e.message||'error'),'error');
+    if(btn){
+      const cfg2=STATUS_CONFIG[cur]||STATUS_CONFIG[''];
+      btn.className=(view==='card'?'day-btn':'att-btn')+(cfg2.cls?' '+cfg2.cls:'');
+      btn.innerHTML=cfg2.icon;
+    }
+  }finally{if(btn)btn.classList.remove('saving');}
+}
+</script>
+</body>
+</html>
